@@ -2,9 +2,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const STORAGE_KEY = '@triclo:data';
 
+// intakes: { 'AAAA-MM-DD': { taken: true|false, time: 'HH:MM' | null } }
+// periods: [{ id, startDate: 'AAAA-MM-DD', endDate: 'AAAA-MM-DD' | null, flow }]
 export const INITIAL_DATA = {
   activeCycle: null,
   records: [],
+  intakes: {},
+  periods: [],
 };
 
 export async function loadData() {

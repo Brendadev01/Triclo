@@ -20,10 +20,11 @@ export function CycleProvider({ children }) {
   }, []);
 
   const startCycle = useCallback(
-    async ({ medicationName, startDate, endDate }) => {
+    async ({ medicationName, usageMode, startDate, endDate }) => {
       const activeCycle = {
         id: String(Date.now()),
         medicationName,
+        usageMode,
         startDate: startDate.toISOString(),
         endDate: endDate.toISOString(),
       };
@@ -42,7 +43,39 @@ export function CycleProvider({ children }) {
         notes,
         registeredAt: new Date().toISOString(),
       };
-      await persist({ activeCycle: null, records: [record, ...data.records] });
+      await persist({ ...data, activeCycle: null, records: [record, ...data.records] });
+    },
+    [data, persist]
+  );
+
+  // taken: true (tomou), false (não tomou) ou null (apaga o registro do dia)
+  const setIntake = useCallback(
+    async (dateKey, taken, time = null) => {
+      const intakes = { ...data.intakes };
+      if (taken === null) {
+        delete intakes[dateKey];
+      } else {
+        intakes[dateKey] = { taken, time };
+      }
+      await persist({ ...data, intakes });
+    },
+    [data, persist]
+  );
+
+  const logPeriod = useCallback(
+    async ({ startDate, endDate = null, flow }) => {
+      const period = { id: String(Date.now()), startDate, endDate, flow };
+      await persist({ ...data, periods: [period, ...data.periods] });
+    },
+    [data, persist]
+  );
+
+  const endPeriod = useCallback(
+    async (periodId, endDate) => {
+      const periods = data.periods.map((period) =>
+        period.id === periodId ? { ...period, endDate } : period
+      );
+      await persist({ ...data, periods });
     },
     [data, persist]
   );
@@ -53,8 +86,17 @@ export function CycleProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ ...data, isLoading, startCycle, finishCycle, resetData }),
-    [data, isLoading, startCycle, finishCycle, resetData]
+    () => ({
+      ...data,
+      isLoading,
+      startCycle,
+      finishCycle,
+      setIntake,
+      logPeriod,
+      endPeriod,
+      resetData,
+    }),
+    [data, isLoading, startCycle, finishCycle, setIntake, logPeriod, endPeriod, resetData]
   );
 
   return <CycleContext.Provider value={value}>{children}</CycleContext.Provider>;
