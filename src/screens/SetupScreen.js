@@ -1,41 +1,58 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import DateField from '../components/DateField';
-import OptionButton from '../components/OptionButton';
+import NextApplicationCard from '../components/NextApplicationCard';
 import PrimaryButton from '../components/PrimaryButton';
 import ScreenContainer from '../components/ScreenContainer';
 import TextField from '../components/TextField';
+import UsageModeCard from '../components/UsageModeCard';
 import { colors } from '../constants/colors';
+import { DEFAULT_USAGE_MODE, USAGE_MODES } from '../constants/usageModes';
 import { useCycle } from '../context/CycleContext';
-import { addMonths, daysBetween, formatDate } from '../utils/dateUtils';
+import { addDays, addMonths } from '../utils/dateUtils';
 
-const DURATION_QUARTERLY = 'quarterly';
-const DURATION_CUSTOM = 'custom';
+const CYCLE_MONTHS = 3;
 
 export default function SetupScreen({ navigation }) {
   const { startCycle } = useCycle();
   const [medicationName, setMedicationName] = useState('');
+  const [usageMode, setUsageMode] = useState(DEFAULT_USAGE_MODE);
   const [startDate, setStartDate] = useState(new Date());
-  const [durationMode, setDurationMode] = useState(DURATION_QUARTERLY);
-  const [customEndDate, setCustomEndDate] = useState(addMonths(new Date(), 3));
+  // Só usado na aplicação: data que a pessoa ajustou para a próxima aplicação
+  const [adjustedEndDate, setAdjustedEndDate] = useState(null);
 
-  const endDate =
-    durationMode === DURATION_QUARTERLY ? addMonths(startDate, 3) : customEndDate;
-  const isEndDateValid = daysBetween(startDate, endDate) > 0;
-  const canSubmit = medicationName.trim().length > 0 && isEndDateValid;
+  const mode = USAGE_MODES.find((item) => item.id === usageMode);
+  const isQuarterly = usageMode === 'quarterly';
+  // O término é sempre calculado (início + 3 meses), a menos que tenha sido ajustado
+  const endDate = adjustedEndDate ?? addMonths(startDate, CYCLE_MONTHS);
+  const canSubmit = medicationName.trim().length > 0;
+
+  const handleModeChange = (modeId) => {
+    setUsageMode(modeId);
+    setAdjustedEndDate(null);
+  };
+
+  const handleStartDateChange = (date) => {
+    setStartDate(date);
+    setAdjustedEndDate(null);
+  };
 
   const handleSubmit = async () => {
-    await startCycle({ medicationName: medicationName.trim(), startDate, endDate });
+    await startCycle({
+      medicationName: medicationName.trim(),
+      usageMode,
+      startDate,
+      endDate,
+    });
     navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
   };
 
   return (
     <ScreenContainer>
-      <Text style={styles.eyebrow}>CONFIGURAÇÃO INICIAL</Text>
-      <Text style={styles.title}>Vamos configurar seu anticoncepcional</Text>
-      <Text style={styles.description}>
-        Informe os dados do seu método anticoncepcional.
-      </Text>
+      <View>
+        <Text style={styles.eyebrow}>CONFIGURAÇÃO INICIAL</Text>
+        <Text style={styles.title}>Vamos configurar seu anticoncepcional</Text>
+      </View>
 
       <TextField
         label="Nome da medicação"
@@ -46,43 +63,36 @@ export default function SetupScreen({ navigation }) {
         returnKeyType="done"
       />
 
-      <DateField label="Data de início" value={startDate} onChange={setStartDate} />
-
       <View style={styles.group}>
-        <Text style={styles.groupLabel}>Duração</Text>
+        <Text style={styles.groupLabel}>Como você usa?</Text>
         <View style={styles.row}>
-          <OptionButton
-            label="3 meses"
-            selected={durationMode === DURATION_QUARTERLY}
-            onPress={() => setDurationMode(DURATION_QUARTERLY)}
-            style={styles.flex}
-          />
-          <OptionButton
-            label="Outro"
-            selected={durationMode === DURATION_CUSTOM}
-            onPress={() => setDurationMode(DURATION_CUSTOM)}
-            style={styles.flex}
-          />
+          {USAGE_MODES.map((item) => (
+            <UsageModeCard
+              key={item.id}
+              mode={item}
+              selected={usageMode === item.id}
+              onPress={() => handleModeChange(item.id)}
+            />
+          ))}
         </View>
       </View>
 
-      {durationMode === DURATION_CUSTOM && (
+      <View style={styles.dateGroup}>
         <DateField
-          label="Data de término"
-          value={customEndDate}
-          onChange={setCustomEndDate}
-          minimumDate={startDate}
+          label={mode.dateLabel}
+          value={startDate}
+          onChange={handleStartDateChange}
         />
-      )}
-
-      <View style={styles.summary}>
-        <Text style={styles.summaryText}>
-          Término previsto: <Text style={styles.summaryDate}>{formatDate(endDate)}</Text>
-        </Text>
+        <Text style={styles.hint}>{mode.dateHint}</Text>
       </View>
 
-      {!isEndDateValid && (
-        <Text style={styles.warning}>A data de término precisa ser depois do início.</Text>
+      {isQuarterly && (
+        <NextApplicationCard
+          date={endDate}
+          isAdjusted={adjustedEndDate !== null}
+          minimumDate={addDays(startDate, 1)}
+          onChange={setAdjustedEndDate}
+        />
       )}
 
       <View style={styles.spacer} />
@@ -97,16 +107,13 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
     color: colors.primary,
+    marginBottom: 6,
   },
   title: {
     fontSize: 28,
     fontWeight: '700',
     lineHeight: 34,
     color: colors.text,
-  },
-  description: {
-    fontSize: 15,
-    color: colors.textMuted,
   },
   group: {
     gap: 8,
@@ -118,27 +125,14 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 10,
   },
-  flex: {
-    flex: 1,
+  dateGroup: {
+    gap: 6,
   },
-  summary: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
-    padding: 16,
-  },
-  summaryText: {
-    fontSize: 14,
+  hint: {
+    fontSize: 13,
     color: colors.textMuted,
-  },
-  summaryDate: {
-    fontWeight: '700',
-    color: colors.text,
-  },
-  warning: {
-    fontSize: 14,
-    color: '#B3261E',
   },
   spacer: {
     flex: 1,
