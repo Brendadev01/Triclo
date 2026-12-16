@@ -12,12 +12,13 @@ O Triclo guarda esse histórico no celular e mostra, lado a lado, como cada medi
 
 ## Funcionalidades
 
-- **Configuração inicial:** nome da medicação, data de início e duração (3 meses ou data de término personalizada)
-- **Acompanhamento do ciclo:** dia atual, progresso e datas de início e fim
-- **Registro de fim de ciclo:** nível de dor (sem dor, leve, média ou intensa), efeitos colaterais e observações
-- **Histórico comparativo:** dor média e efeitos mais frequentes de cada medicação, com destaque para o melhor resultado
+- **Configuração inicial:** nome da medicação, tipo de uso (pílula todos os dias ou aplicação a cada 3 meses) e data de início, que já vem com a data de hoje sugerida. Na aplicação, mostra a data da próxima aplicação, que pode ser ajustada
+- **Check-in diário (pílula):** registro de "tomei" ou "não tomei", com horário, confirmação ao desfazer e visão dos últimos dias
+- **Acompanhamento do ciclo:** dia atual, progresso e datas previstas
+- **Registro de fim de ciclo:** nível de dor, efeitos colaterais e observações
+- **Histórico comparativo:** dor média, efeitos mais frequentes e tipo de uso de cada medicação, com destaque para o melhor resultado
 - **Privacidade:** os dados ficam salvos apenas no aparelho, com botão para apagar tudo
-- **Aviso de saúde:** o app lembra que não substitui orientação médica
+- **Aviso de saúde:** o app não substitui orientação médica e, em caso de esquecimento da dose, orienta consultar a bula ou o médico
 
 ## Acessibilidade
 
@@ -71,14 +72,13 @@ Escaneie o QR code com o Expo Go.
 triclo/
 ├── App.js
 └── src/
-    ├── components/     # DateField, HealthNotice, OptionButton, PainOption,
-    │                   # PrimaryButton, ScreenContainer, TextField
-    ├── constants/      # colors, painLevels, sideEffects
-    ├── context/        # CycleContext (estado global do ciclo e dos registros)
-    ├── navigation/     # AppNavigator (pilha + abas)
-    ├── screens/        # Welcome, Setup, Home, Register, History
-    ├── services/       # storageService (AsyncStorage)
-    └── utils/          # dateUtils, historyUtils
+    ├── components/   # componentes reutilizáveis
+    ├── constants/    # cores, níveis de dor, efeitos colaterais e tipos de uso
+    ├── context/      # estado global (ciclo, registros e check-ins)
+    ├── navigation/   # navegação (pilha e abas)
+    ├── screens/      # telas do app
+    ├── services/     # armazenamento local
+    └── utils/        # funções de data e cálculos do histórico
 ```
 ## Telas
 
@@ -88,7 +88,9 @@ triclo/
 
 ## Próximos passos
 
-- Lembretes da próxima aplicação
+- Calendário com os dias tomados, esquecidos e de menstruação
+- Registro de menstruação (início e fluxo)
+- Lembretes da próxima aplicação e do horário da pílula
 - Gráficos de evolução da dor ao longo dos ciclos
 - Relatório em PDF para levar ao médico
 - Backup dos dados com login
