@@ -8,4 +8,7 @@ export const colors = {
   textMuted: '#6B5A6E',
   selected: '#F6E6F0',
   trackEmpty: '#F0E1E6',
+  danger: '#9C1C1C',
+  period: '#B3205A',
+  periodTint: '#FFD9E3',
 };
