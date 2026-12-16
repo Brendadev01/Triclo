@@ -1,9 +1,11 @@
 import { useMemo } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import HealthNotice from '../components/HealthNotice';
 import ScreenContainer from '../components/ScreenContainer';
 import { colors } from '../constants/colors';
 import { getPainLevelByScore, MAX_PAIN_SCORE } from '../constants/painLevels';
+import { USAGE_MODES } from '../constants/usageModes';
 import { useCycle } from '../context/CycleContext';
 import { hasClearBest, summarizeMedications } from '../utils/historyUtils';
 
@@ -52,6 +54,7 @@ export default function HistoryScreen({ navigation }) {
           {summaries.map((summary, index) => {
             const isBest = showBest && index === 0;
             const painLevel = getPainLevelByScore(summary.averagePain);
+            const usageMode = USAGE_MODES.find((mode) => mode.id === summary.usageMode);
             // Mínimo de 6% para que "Sem dor" ainda mostre um pedacinho colorido
             const fillPercent = Math.max((summary.averagePain / MAX_PAIN_SCORE) * 100, 6);
             const cyclesLabel = `${summary.cyclesCount} ${summary.cyclesCount === 1 ? 'ciclo' : 'ciclos'}`;
@@ -69,7 +72,21 @@ export default function HistoryScreen({ navigation }) {
             return (
               <View key={summary.key} style={[styles.card, isBest && styles.cardBest]}>
                 <View style={styles.cardHeader}>
-                  <Text style={styles.cardName}>{summary.name}</Text>
+                  <View style={styles.cardTitleBlock}>
+                    <Text style={styles.cardName}>{summary.name}</Text>
+                    {usageMode && (
+                      <View style={styles.usageTag}>
+                        <MaterialCommunityIcons
+                          name={usageMode.icon}
+                          size={14}
+                          color={colors.textMuted}
+                        />
+                        <Text style={styles.usageTagText}>
+                          {usageMode.title} · {usageMode.subtitle.toLowerCase()}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
                   <Text style={isBest ? styles.bestTag : styles.cyclesCount}>
                     {isBest ? 'Melhor resultado' : cyclesLabel}
                   </Text>
@@ -138,19 +155,40 @@ const styles = StyleSheet.create({
   cardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  cardTitleBlock: {
+    flexShrink: 1,
+    gap: 6,
   },
   cardName: {
-    flexShrink: 1,
     fontSize: 16,
     fontWeight: '600',
     color: colors.text,
   },
+  usageTag: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.selected,
+    borderRadius: 12,
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+  },
+  usageTagText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.textMuted,
+  },
   cyclesCount: {
+    paddingTop: 2,
     fontSize: 13,
     color: colors.textMuted,
   },
   bestTag: {
+    paddingTop: 2,
     fontSize: 13,
     fontWeight: '600',
     color: colors.primary,
@@ -180,6 +218,6 @@ const styles = StyleSheet.create({
   clearText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#B3261E',
+    color: colors.danger,
   },
 });

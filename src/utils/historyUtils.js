@@ -37,6 +37,9 @@ export function summarizeMedications(records) {
     return {
       key: group.key,
       name: group.name,
+      // Tipo de uso do ciclo mais recente (os registros novos vêm primeiro).
+      // Registros antigos, de antes dessa opção existir, ficam sem tipo.
+      usageMode: group.records[0].usageMode ?? null,
       cyclesCount,
       averagePain: totalPain / cyclesCount,
       averageEffects: totalEffects / cyclesCount,
